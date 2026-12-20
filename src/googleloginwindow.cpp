@@ -14,6 +14,7 @@
 #include <QWebEngineCertificateError>
 #endif
 #include <QLabel>
+#include <QMessageBox>
 #include <QDesktopServices>
 #include <QPushButton>
 #include <QFocusEvent>
@@ -176,6 +177,11 @@ QLineEdit::hover {
         label->setWordWrap(true);
         layout->addWidget(label);
         layout->setStretchFactor(label, 0);
+        auto openBrowser = new MPushButton(tr("Open login page in browser"), this);
+        connect(openBrowser, &MPushButton::clicked, this, []() {
+            QDesktopServices::openUrl(QUrl(GoogleLoginWindow::DEFAULT_URL));
+        });
+        layout->addWidget(openBrowser);
         label = new QLabel(tr("email used during login (optional)"), this);
         layout->addWidget(label);
         layout->setStretchFactor(label, 0);
@@ -194,9 +200,14 @@ QLineEdit::hover {
         layout->addStretch(0);
         auto login = new MPushButton("Login");
         connect(login, &MPushButton::clicked, this, [=]() {
-            pAccountToken = oauthTokenField->text();
-            pAccountUserId = userIdField->text();
-            setAccountIdentifier(emailField->text());
+            auto token = oauthTokenField->text().trimmed();
+            if (token.isEmpty()) {
+                QMessageBox::warning(this, tr("Login"), tr("The oauth_token cookie value is required."));
+                return;
+            }
+            pAccountToken = token;
+            pAccountUserId = userIdField->text().trimmed();
+            setAccountIdentifier(emailField->text().trimmed());
             stacked->setCurrentWidget(encryptPage);
         });
         layout->addWidget(login);
