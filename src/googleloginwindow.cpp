@@ -21,6 +21,9 @@
 #include <QStyle>
 
 #include "materialbusyindicator.h"
+#ifdef WITHOUT_WEBENGINE
+#include "browserlogin.h"
+#endif
 
 const char* const GoogleLoginWindow::DEFAULT_URL = "https://accounts.google.com/embedded/setup/v2/android?source=com.android.settings&xoauth_display_name=Android%20Phone&canFrp=1&canSk=1&lang=en&langCountry=en_us&hl=en-US&cc=us";
 
@@ -182,6 +185,29 @@ QLineEdit::hover {
             QDesktopServices::openUrl(QUrl(GoogleLoginWindow::DEFAULT_URL));
         });
         layout->addWidget(openBrowser);
+#ifdef WITHOUT_WEBENGINE
+        auto autoStatus = new QLabel(this);
+        autoStatus->setWordWrap(true);
+        auto autoLogin = new MPushButton(tr("Login automatically with browser"), this);
+        auto browserLogin = new BrowserLogin(this);
+        connect(autoLogin, &MPushButton::clicked, this, [=]() {
+            autoStatus->setText(tr("Waiting for the Google login in the browser..."));
+            browserLogin->start(QUrl(DEFAULT_URL));
+        });
+        connect(browserLogin, &BrowserLogin::succeeded, this, [=](const QString& token, const QString& userId) {
+            pAccountToken = token;
+            pAccountUserId = userId;
+            autoStatus->clear();
+            stacked->setCurrentWidget(encryptPage);
+            raise();
+            activateWindow();
+        });
+        connect(browserLogin, &BrowserLogin::failed, this, [=](const QString& reason) {
+            autoStatus->setText(reason);
+        });
+        layout->addWidget(autoLogin);
+        layout->addWidget(autoStatus);
+#endif
         label = new QLabel(tr("email used during login (optional)"), this);
         layout->addWidget(label);
         layout->setStretchFactor(label, 0);
